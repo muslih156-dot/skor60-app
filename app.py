@@ -158,6 +158,32 @@ def pill(text: str, bg: str, fg: str = "#FFFFFF") -> str:
     )
 
 
+def format_entry_time_wib(rec: Dict[str, Any]) -> str:
+    """
+    Mengambil jam masuk/deteksi kandidat (contoh: 02.43) dalam zona waktu WIB (Asia/Jakarta).
+    Fallback ke kickoff_wita / detected_at_utc jika detected_at_wita tidak tersedia.
+    """
+    raw_dt = rec.get("detected_at_wita") or rec.get("detected_at_utc") or rec.get("kickoff_wita")
+    if not raw_dt:
+        return "-"
+    try:
+        dt_str = str(raw_dt).strip()
+        if dt_str.endswith("Z"):
+            dt_str = dt_str[:-1] + "+00:00"
+        dt_obj = datetime.fromisoformat(dt_str)
+        if dt_obj.tzinfo is None:
+            dt_obj = dt_obj.replace(tzinfo=timezone.utc)
+        dt_wib = dt_obj.astimezone(WIB_TZ)
+        return dt_wib.strftime("%H.%M")
+    except Exception:
+        # Fallback regex HH:MM atau HH.MM jika format string non-standar
+        import re
+        m = re.search(r"(\d{2})[:.](\d{2})", str(raw_dt))
+        if m:
+            return f"{m.group(1)}.{m.group(2)}"
+        return "-"
+
+
 def render_match_table_html(table_rows: List[Dict[str, Any]]) -> str:
     header_style = (
         "background: linear-gradient(90deg, #1E3A5F, #6D28D9); color:white; padding:8px 6px; "
@@ -168,7 +194,7 @@ def render_match_table_html(table_rows: List[Dict[str, Any]]) -> str:
         '<table style="width:100%; border-collapse:collapse; font-size:12px; color:#fff;">',
         '<thead><tr>',
     ]
-    for h in ["No", "Match ID", "Match", "League", "Badge", "Activity", "Min", "Entry", "Odds", "Current", "Final", "Result", "Profit", "Day"]:
+    for h in ["No", "Match ID", "Match", "League", "Badge", "Activity", "Min", "Jam", "Entry", "Odds", "Current", "Final", "Result", "Profit", "Day"]:
         html_parts.append(f'<th style="{header_style}">{h}</th>')
     html_parts.append('</tr></thead><tbody>')
 
@@ -232,7 +258,7 @@ def render_match_table_html(table_rows: List[Dict[str, Any]]) -> str:
             f'<td style="{cell}">{league_html}</td>'
             f'<td style="{cell}">{badge_html}</td>'
             f'<td style="{cell}">{act_html}</td>'
-            f'<td style="{cell}"><span style="background:#01579B; padding:3px 8px; border-radius:8px; font-weight:800;">{r["Min Entry"]}</span></td>'
+            f'<td style="{cell}"><span style="background:#01579B; padding:3px 8px; border-radius:8px; font-weight:800;">{r["Min Entry"]}</span></td><td style="{cell}"><span style="background:#1E293B; border:1px solid #38BDF8; color:#7DD3FC; padding:3px 8px; border-radius:8px; font-weight:800;">{r["Jam"]}</span></td>'
             f'<td style="{cell}"><b style="color:#FFCC80;">{r["Entry Score"]}</b></td>'
             f'<td style="{cell}">{r["Entry Odds"]}</td>'
             f'<td style="{cell}"><b>{r["Current Score"]}</b></td>'
@@ -756,6 +782,7 @@ def render_dashboard() -> None:
                 "Badge": badge_tier,
                 "Activity": act_label,
                 "Min Entry": f"{rec.get('minute_detected')}'",
+                "Jam": format_entry_time_wib(rec),
                 "Entry Score": rec.get("score_at_entry"),
                 "Entry Odds": odds_disp,
                 "Current Score": rec.get("current_score"),
