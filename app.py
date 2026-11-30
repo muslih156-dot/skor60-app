@@ -31,7 +31,7 @@ except Exception:
     DEFAULT_STAKE = 50000
     MIN_SAMPLE_SIZE_RELIABLE = 30
     SIMULATED_ODDS = 1.80
-    TIMEZONE_NAME = "Asia/Makassar"
+    TIMEZONE_NAME = "Asia/Jakarta"
     MATCHES_JSON_PATH = Path("data/matches.json")
 
 try:
@@ -63,7 +63,7 @@ except Exception:
         return {}
 
 
-WITA_TZ = ZoneInfo(TIMEZONE_NAME)
+WIB_TZ = ZoneInfo(TIMEZONE_NAME)
 
 
 def style_fig(fig):
@@ -341,15 +341,15 @@ def format_idr(amount: int) -> str:
     return f"{sign}Rp{formatted}"
 
 
-def get_peak_hours_label(now_wita: datetime) -> str:
-    h = now_wita.hour
-    if 13 <= h < 19:
-        return "13:00–19:00 WITA: Jendela Potensi Pertandingan Asia"
-    if h >= 20 or h < 2:
-        return "20:00–02:00 WITA: Jendela Potensi Pertandingan Eropa"
-    if 2 <= h < 7:
-        return "02:00–07:00 WITA: Jendela Potensi Pertandingan Amerika"
-    return "07:00–13:00 WITA: Jam Transisi (Aktivitas Pertandingan Reguler Rendah)"
+def get_peak_hours_label(now_wib: datetime) -> str:
+    h = now_wib.hour
+    if 12 <= h < 18:
+        return "12:00–18:00 WIB: Jendela Potensi Pertandingan Asia"
+    if h >= 19 or h < 1:
+        return "19:00–01:00 WIB: Jendela Potensi Pertandingan Eropa"
+    if 1 <= h < 6:
+        return "01:00–06:00 WIB: Jendela Potensi Pertandingan Amerika"
+    return "06:00–12:00 WIB: Jam Transisi (Aktivitas Pertandingan Reguler Rendah)"
 
 
 def render_dashboard() -> None:
@@ -380,7 +380,7 @@ def render_dashboard() -> None:
         }
 
     stats = compute_full_dashboard_statistics(all_records)
-    now_wita = datetime.now(timezone.utc).astimezone(WITA_TZ)
+    now_wib = datetime.now(timezone.utc).astimezone(WIB_TZ)
     last_scan_wita = scan_meta.get("scan_timestamp_wita") or "BELUM TERSEDIA"
     source_status = scan_meta.get("source_status") or "NEVER_SCANNED"
 
@@ -397,12 +397,12 @@ def render_dashboard() -> None:
             <div class="teks-box">
                 <div style="font-size:13px; letter-spacing:4px; font-weight:800; color:#FDE68A;">🏟️ STADION MALAM HARI • LAMPU SOROT MENYALA</div>
                 <div style="font-size:46px; font-weight:900; color:white; line-height:1.05; margin-top:10px;">TRADING BOLA MENIT 60<br><span style="color:#34D399;">LAST GOAL SYSTEM</span></div>
-                <div style="margin-top:12px; background:#FBBF24; color:black; padding:8px 18px; border-radius:20px; font-size:14px; font-weight:800; display:inline-block;">OVER 0.5 GOAL • ENTRY 60'-66' • SKOR 0-0 • CUT-OFF 12:00 WITA</div>
+                <div style="margin-top:12px; background:#FBBF24; color:black; padding:8px 18px; border-radius:20px; font-size:14px; font-weight:800; display:inline-block;">OVER 0.5 GOAL • ENTRY 60'-66' • SKOR 0-0 • CUT-OFF 12:00 WIB</div>
                 <div class="info-bar">
                     <span>🟢 {source_status}</span>
                     <span>📡 ESPN API (Auto Cron 5m)</span>
                     <span>🕒 Last Scan: {last_scan_wita}</span>
-                    <span>⏰ WITA: {now_wita.strftime('%Y-%m-%d %H:%M:%S')}</span>
+                    <span>⏰ WIB: {now_wib.strftime('%Y-%m-%d %H:%M:%S')}</span>
                     <span>⚽ Total: {len(all_records)} Match</span>
                 </div>
             </div>
@@ -422,7 +422,7 @@ def render_dashboard() -> None:
         )
 
     st.info(
-        f"🕒 **Panduan Monitoring Jam Aktif (WITA):** {get_peak_hours_label(now_wita)} "
+        f"🕒 **Panduan Monitoring Jam Aktif (WIB):** {get_peak_hours_label(now_wib)} "
         f"*(Panduan monitoring, bukan jaminan jumlah pertandingan).* "
         f"Pertandingan LIVE terdeteksi pada scan terakhir: **{scan_meta.get('live_matches_seen', 0)}**"
     )
@@ -557,7 +557,7 @@ def render_dashboard() -> None:
                     x="trading_day",
                     y="simulated_profit",
                     title="Grafik Profit Harian (Simulasi IDR)",
-                    labels={"trading_day": "Trading Day (Cut-off 12:00 WITA)", "simulated_profit": "Net Profit (IDR)"},
+                    labels={"trading_day": "Trading Day (Cut-off 12:00 WIB)", "simulated_profit": "Net Profit (IDR)"},
                     color="simulated_profit",
                     color_continuous_scale=["#FF5252", "#FFAB00", "#00C853"],
                 )
@@ -654,7 +654,7 @@ def render_dashboard() -> None:
                 )
 
     st.markdown(
-        """<div class="section-card section-card-blue"><h3 style="margin:0; border:none; padding:0;">🗓️ Ringkasan Partisi Harian (Cut-Off 12:00 WITA)</h3><p style="margin:4px 0 0 0; color:#94A3B8; font-size:0.85rem;">Hijau neon = untung, Merah terang = rugi, Kuning emas = win rate sedang.</p></div>""",
+        """<div class="section-card section-card-blue"><h3 style="margin:0; border:none; padding:0;">🗓️ Ringkasan Partisi Harian (Cut-Off 12:00 WIB)</h3><p style="margin:4px 0 0 0; color:#94A3B8; font-size:0.85rem;">Hijau neon = untung, Merah terang = rugi, Kuning emas = win rate sedang.</p></div>""",
         unsafe_allow_html=True,
     )
     if not stats["by_trading_day"]:
@@ -790,7 +790,7 @@ def render_dashboard() -> None:
             a_col1, a_col2, a_col3 = st.columns(3)
             with a_col1:
                 st.markdown(
-                    f"""<div class="audit-card-blue"><b style="color:#40C4FF;">🔵 1. Identitas & Waktu Entry</b><br><br><span>Match ID: <b>{sel_rec.get('match_id')}</b></span><br><span>League: <b>{sel_rec.get('league_slug')} ({sel_rec.get('league_category')})</b></span><br><span>Activity: <b>{sel_rec.get('activity_label', 'NORMAL')}</b></span><br><span>Entry UTC: <b>{sel_rec.get('detected_at_utc')}</b></span><br><span>Entry WITA: <b>{sel_rec.get('detected_at_wita')}</b></span><br><span>Trading Day: <b>{sel_rec.get('trading_day')}</b></span></div>""",
+                    f"""<div class="audit-card-blue"><b style="color:#40C4FF;">🔵 1. Identitas & Waktu Entry</b><br><br><span>Match ID: <b>{sel_rec.get('match_id')}</b></span><br><span>League: <b>{sel_rec.get('league_slug')} ({sel_rec.get('league_category')})</b></span><br><span>Activity: <b>{sel_rec.get('activity_label', 'NORMAL')}</b></span><br><span>Entry UTC: <b>{sel_rec.get('detected_at_utc')}</b></span><br><span>Entry WIB: <b>{sel_rec.get('detected_at_wita')}</b></span><br><span>Trading Day: <b>{sel_rec.get('trading_day')}</b></span></div>""",
                     unsafe_allow_html=True,
                 )
             with a_col2:
